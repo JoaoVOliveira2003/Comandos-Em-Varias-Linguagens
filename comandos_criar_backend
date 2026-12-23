@@ -1,0 +1,76 @@
+CRIAR O BACKEND (Git Bash, na pasta onde o projeto vai ficar)
+ 
+1. Pasta e Yarn 4
+-----------------
+mkdir backend && cd backend
+npm i -g corepack
+corepack enable
+echo '{}' > package.json
+echo 'nodeLinker: node-modules' > .yarnrc.yml
+corepack use yarn@4
+yarn -v
+ 
+# yarn -v tem que mostrar 4.x
+# Se "corepack enable" der EPERM, abra o Git Bash como administrador
+ 
+ 
+2. Dependencias
+---------------
+yarn add express@^5 sequelize@^6 pg pg-hstore dotenv cors
+yarn add -D typescript tsx @types/node @types/express@^5 @types/cors
+ 
+ 
+3. Estrutura e configuracao
+---------------------------
+mkdir -p src/{config,controllers,services,models,routes,middlewares}
+ 
+cat > tsconfig.json <<'EOF'
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "nodenext",
+    "rootDir": "src",
+    "outDir": "dist",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
+EOF
+ 
+cat > src/server.ts <<'EOF'
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+ 
+const app = express();
+const port = Number(process.env.PORT) || 3000;
+ 
+app.use(cors());
+app.use(express.json());
+ 
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+ 
+app.listen(port, () => console.log(`API em http://localhost:${port}`));
+EOF
+ 
+cat > .env <<'EOF'
+PORT=3000
+DATABASE_URL=postgres://usuario:senha@localhost:5432/nome_do_banco
+EOF
+ 
+printf 'node_modules/\ndist/\n.env\n.yarn/\n' > .gitignore
+ 
+npm pkg set scripts.dev="tsx watch src/server.ts" scripts.build="tsc" scripts.start="node dist/server.js"
+ 
+ 
+4. Rodar
+--------
+yarn dev
+ 
+# Testar no navegador: http://localhost:3000/health
+ 
